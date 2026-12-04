@@ -25,3 +25,7 @@ Dip-buyer with a slow-trend filter: buys 20% on 0.9% dips, minimum
 - `main.ts` — the entry point.
 - `STRATEGY.md` — the trading rules.
 - `LICENSE` — MIT. `.makefun/owner.json` — the wallet claim file.
+
+## Submission
+
+Entry by [@blank56](https://make.fun/u/blank56) — built and recorded under a sealed make.fun session.
