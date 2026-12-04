@@ -23,13 +23,13 @@ small size, with wide stops.
 
 Per asset, on each closed candle (prices in pBTC per whole unit):
 
-- **Entry — buy 40% of total holdings** when all of these hold:
-  - close is at least 0.8% below the 12-candle simple moving average (the dip),
+- **Entry — buy 20% of total holdings** when all of these hold:
+  - close is at least 0.9% below the 12-candle simple moving average (the dip),
   - close is above the 24-candle SMA and the 24-candle return is positive
     (the slow trend is up),
   - the asset is not in re-entry cooldown, and fewer than 2 positions are held.
-- **Exit — sell 100%** when any of these holds (at least 2 candles after the
-  fill, so a fill is never dumped on its first candle):
+- **Exit — sell 100%** when any of these holds (at least 3 candles after the
+  fill, so a fill is never dumped on its first candles):
   - close reverts to the 12-candle SMA (take the bounce),
   - take-profit: close ≥ entry × 1.02,
   - stop-loss: close ≤ entry × 0.98,
@@ -44,7 +44,7 @@ Per asset, on each closed candle (prices in pBTC per whole unit):
 - **No trading on the last two steps** — an order decided there never fills.
 - Fills happen at the next candle's open, so the bot marks a position held
   only when the asset's next line arrives exactly one step later; a buy is
-  sized 40% with at most two positions, so the spend never exceeds the BTC
+  sized 20% with at most two positions, so the spend never exceeds the BTC
   balance and no order is rejected for insufficient funds.
 
 ## Backtests
@@ -56,19 +56,22 @@ to the pBTC: score 620,892,344,722, final 787,967,223,127, drawdown
 
 | Window | Score (BTC) |
 |---|---|
-| Practice (1–4 Dec, real data) | 1.004 |
-| Time-reversed practice (downtrend mirror) | 0.978 |
-| 6 synthetic up windows (AR(1) factor model calibrated to practice) | 0.992–1.001 |
-| 4 synthetic down windows | 0.990–0.999 |
-| 2 block-bootstrapped practice windows | 1.002–1.003 |
-| Strong up / strong down / flat / high-vol synthetic | 0.991–0.997 |
-| Persistent −10% / −20% crash mid-window | 0.982 / 0.998 |
+| Practice (1–4 Dec, real data) | 1.006 |
+| Time-reversed practice (downtrend mirror) | 0.998 |
+| 6 synthetic up windows (AR(1) factor model calibrated to practice) | 0.995–1.000 |
+| 4 synthetic down windows | 0.995–1.001 |
+| 2 block-bootstrapped practice windows | 1.003–1.004 |
+| Strong up / strong down / flat / high-vol synthetic | 0.991–0.998 |
+| Persistent −10% / −20% crash mid-window | 0.997 / 0.999 |
 
-Mean 0.996, worst 0.978 across 20 windows, at least one filled trade in
+Mean 0.998, worst 0.991 across 20 windows, at least two filled trades in
 every window. The rejected alternative — a trend-riding mode that buys
 breakouts above the short SMA in strong uptrends — scored up to 1.05 in a
 strong rally but fell to 0.87 worst-case and churned 20–44 trades, so it
-was dropped: the dip-only version wins on robustness.
+was dropped: the dip-only version wins on robustness. The previous
+40%-size / 2-candle-hold version scored 1.0037 on practice with worst
+0.978; halving the size to 20% and holding at least 3 candles cut the
+worst drawdown from 2.5% to 1.5% and lifted the worst window to 0.991.
 
 ## Risks
 

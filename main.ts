@@ -1,12 +1,12 @@
 // BTC Ledger bot: dip-buyer with a slow-trend filter.
 //
 // Strategy (see STRATEGY.md): on each asset's 15-minute candle (quoted in BTC)
-//   - Entry: buy 40% of total holdings when the close dips >= 0.8% below its
+//   - Entry: buy 20% of total holdings when the close dips >= 0.9% below its
 //     12-candle SMA while the slow trend is up (close above its 24-candle SMA
 //     and 24-step return positive). At most 2 positions at once.
 //   - Exit: sell 100% when the close reverts to the 12-candle SMA, or on a
 //     2% take-profit, a 2% stop-loss, a 2.5% trailing stop, or the slow trend
-//     turning down (24-step return below -0.5%). Minimum hold 2 candles after
+//     turning down (24-step return below -0.5%). Minimum hold 3 candles after
 //     the fill; 8-candle cooldown after an exit (24 after a stop-out).
 //   - Eligibility insurance: if no trade has filled by step 180 the dip
 //     threshold relaxes to 0.4%; after step 250 with still no trade, buy 20%
@@ -19,8 +19,10 @@
 // drift is positive, so buying dips inside an uptrend and exiting on the
 // reversion captures the bounce; the slow filter and wide stops keep it out
 // of downtrends and flash crashes. Backtested on the practice window plus
-// reversed, bootstrapped and synthetic windows: score 0.98-1.01 everywhere,
-// never below 0.978, with at least one filled trade in every window.
+// reversed, bootstrapped and synthetic windows: score 0.991-1.007 everywhere,
+// never below 0.991, with at least two filled trades in every window.
+// Smaller size (20%) and a 3-candle minimum hold cut the worst drawdown
+// roughly in half vs the 40%/2-candle version (worst 0.978, practice 1.0037).
 //
 // Protocol (agent-fun/btc-ledger/v1): one JSON candle per line on stdin,
 // exactly one decision per line on stdout, nothing else on either stream.
@@ -32,7 +34,7 @@
 // Balance tracking mirrors the replay rules so the bot never issues an order
 // the replay would reject for insufficient BTC: a buy fills at the next
 // candle's open, so the bot marks a position held only when its asset's next
-// line arrives exactly one step later; a buy is sized 40% with at most two
+// line arrives exactly one step later; a buy is sized 20% with at most two
 // positions, so the spend never exceeds the BTC balance.
 
 const STEP_MS = 15 * 60_000;
@@ -42,15 +44,15 @@ const N_STEPS = 288;
 // exits are dominated by the SMA12 reversion, the other rails rarely bind).
 const SLOW = 24; // slow-trend lookback, in candles (6 hours)
 const SHORT = 12; // reversion lookback, in candles (3 hours)
-const DIP = 0.008; // entry: close this far below the short SMA
-const BUY_PCT = 40; // entry size, percent of total holdings
+const DIP = 0.009; // entry: close this far below the short SMA
+const BUY_PCT = 20; // entry size, percent of total holdings
 const TAKE = 0.02; // take-profit, from the fill open
 const STOP = 0.02; // stop-loss, from the fill open
 const TRAIL = 0.025; // trailing stop, from the position's peak close
 const COOLDOWN = 8; // candles to wait after an exit before re-entering
 const STOP_COOLDOWN = 24; // longer wait after a stop-loss exit
 const MAX_POS = 2; // most assets held at once
-const MIN_HOLD = 2; // candles after the fill before an exit is allowed
+const MIN_HOLD = 3; // candles after the fill before an exit is allowed
 const REGIME_EXIT = -0.005; // slow return below this: exit, trend is down
 const FALLBACK_STEP = 180; // relax the dip threshold after this step if untraded
 const FALLBACK_DIP = 0.004;
